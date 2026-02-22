@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Catan 🎲">
+<meta name="theme-color" content="#c9951a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Catan Zaruri</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=Crimson+Pro:ital,wght@0,400;1,300&display=swap');
+
+:root {
+  --bg: #0d0a06;
+  --gold: #c9951a;
+  --gold2: #f0c040;
+  --red: #c0392b;
+  --red2: #e74c3c;
+  --text: #f2e8d0;
+}
+
+/* Player colors */
+:root {
+  --p0: #e74c3c; /* Roșu */
+  --p1: #3498db; /* Albastru */
+  --p2: #27ae60; /* Verde */
+  --p3: #f39c12; /* Portocaliu */
+  --p4: #9b59b6; /* Mov */
+  --p5: #ecf0f1; /* Alb */
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; }
+
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 15% 40%, rgba(28,58,42,0.25) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 60%, rgba(26,74,110,0.2) 0%, transparent 55%);
+  font-family: 'Crimson Pro', serif;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* ══ SETUP SCREEN ══ */
+#setupScreen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  background-image: radial-gradient(ellipse at center, rgba(28,58,42,0.3) 0%, transparent 70%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: 2rem;
+  z-index: 100;
+}
+#setupScreen h1 {
+  font-family: 'Cinzel', serif;
+  font-weight: 800;
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
+  color: var(--gold2);
+  text-shadow: 0 0 40px rgba(240,192,64,0.5);
+  text-align: center;
+}
+#setupScreen p {
+  font-style: italic;
+  color: rgba(242,232,208,0.5);
+  text-align: center;
+}
+.setup-box {
+  background: rgba(92,58,30,0.3);
+  border: 1px solid rgba(201,149,26,0.3);
+  border-radius: 20px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.setup-label {
+  font-family: 'Cinzel', serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.num-select {
+  display: flex;
+  gap: 0.5rem;
+}
+.num-btn {
+  flex: 1;
+  padding: 0.8rem;
+  border-radius: 10px;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  color: rgba(242,232,208,0.5);
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.num-btn.selected {
+  border-color: var(--gold);
+  background: rgba(201,149,26,0.2);
+  color: var(--gold2);
+  box-shadow: 0 0 16px rgba(201,149,26,0.3);
+}
+
+.player-setup-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.player-setup-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.player-setup-row.enabled { opacity: 1; }
+.player-color-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.player-name-input {
+  flex: 1;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.player-name-input:focus { border-color: rgba(201,149,26,0.5); }
+.player-name-input:disabled { opacity: 0.3; }
+
+.start-btn {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold2) 0%, var(--gold) 100%);
+  color: #1a0e00;
+  border: none;
+  padding: 1rem;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #7a5800, 0 8px 24px rgba(201,149,26,0.4);
+  transition: all 0.1s;
+  text-transform: uppercase;
+  width: 100%;
+}
+.start-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #7a5800; }
+
+/* ══ TAB BAR ══ */
+.tab-bar {
+  display: flex;
+  background: rgba(0,0,0,0.7);
+  border-bottom: 1px solid rgba(201,149,26,0.2);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1;
+  padding: 0.65rem 0.3rem;
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(242,232,208,0.35);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.tab.active { color: var(--gold2); border-bottom-color: var(--gold2); }
+.tab .ti { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+
+/* ══ PAGES ══ */
+.page { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
+.page.active { display: flex; }
+
+/* ══ PAGE DICE ══ */
+#page-dice {
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 1rem 1.2rem;
+  gap: 0.7rem;
+}
+
+.turn-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: rgba(201,149,26,0.1);
+  border: 1px solid rgba(201,149,26,0.25);
+  border-radius: 12px;
+  padding: 0.55rem 1rem;
+}
+.turn-dot { width:13px; height:13px; border-radius:50%; flex-shrink:0; box-shadow: 0 0 8px currentColor; }
+.turn-name { font-family:'Cinzel',serif; font-size:0.85rem; letter-spacing:0.08em; color:var(--gold2); flex:1; }
+.turn-count { font-size:0.75rem; color:rgba(242,232,208,0.35); }
+
+/* Player queue dots */
+.queue-strip {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  width: 100%;
+}
+.queue-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  opacity: 0.25;
+  transition: all 0.3s;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.queue-dot.current { opacity: 1; transform: scale(1.4); box-shadow: 0 0 8px currentColor; }
+.queue-dot.next { opacity: 0.55; }
+
+/* Table */
+.table {
+  background: radial-gradient(ellipse at center, #1e4030 0%, #152e22 60%, #0e1e17 100%);
+  border-radius: 20px;
+  padding: 1.3rem 2rem 1.1rem;
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.6), 0 12px 40px rgba(0,0,0,0.8), 0 0 0 5px #3a2010, 0 0 0 9px #5c3a1e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+}
+.dice-row { display:flex; gap:2rem; align-items:center; }
+.die {
+  width: 86px; height: 86px;
+  background: linear-gradient(135deg, #faf5ea 0%, #ede0c0 100%);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0 #c4a870, 6px 6px 12px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.8);
+  display: grid;
+  grid-template-areas: "a . b" "c e d" "f . g";
+  grid-template-columns: repeat(3,1fr);
+  grid-template-rows: repeat(3,1fr);
+  padding: 11px; gap: 3px;
+}
+.die.rolling { animation: roll 0.65s cubic-bezier(.36,.07,.19,.97); }
+@keyframes roll {
+  0%   { transform: rotate(0) scale(1); }
+  15%  { transform: rotate(-20deg) scale(1.12) translateY(-10px); }
+  35%  { transform: rotate(15deg) scale(1.06) translateY(-5px); }
+  55%  { transform: rotate(-10deg) scale(1.09) translateY(-8px); }
+  75%  { transform: rotate(6deg) scale(1.03) translateY(-3px); }
+  90%  { transform: rotate(-3deg) scale(1.01); }
+  100% { transform: rotate(0) scale(1); }
+}
+.dot { border-radius:50%; background:#1a1008; box-shadow: inset 0 1px 2px rgba(0,0,0,0.4); }
+.dot.hidden { opacity:0; }
+.dot-a{grid-area:a} .dot-b{grid-area:b} .dot-c{grid-area:c}
+.dot-d{grid-area:d} .dot-e{grid-area:e} .dot-f{grid-area:f} .dot-g{grid-area:g}
+.die.red-die { background: linear-gradient(135deg,#fde8e8,#f5c8c8); box-shadow: 3px 3px 0 #c47070, 6px 6px 12px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.8); }
+.die.red-die .dot { background: var(--red); }
+
+.result-badge {
+  font-family: 'Cinzel', serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--gold2);
+  text-shadow: 0 0 20px rgba(240,192,64,0.6);
+  line-height: 1;
+  text-align: center;
+}
+.result-badge.seven { color: var(--red2); text-shadow: 0 0 25px rgba(231,76,60,0.7); }
+.result-badge small {
+  display: block;
+  font-size: 0.48rem;
+  letter-spacing: 0.2em;
+  color: rgba(240,192,64,0.5);
+  margin-top: 0.15rem;
+  font-weight: 400;
+}
+
+.roll-btn {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold2) 0%, var(--gold) 100%);
+  color: #1a0e00;
+  border: none;
+  padding: 0.85rem 0;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #7a5800, 0 8px 24px rgba(201,149,26,0.4);
+  transition: all 0.1s;
+  width: 100%;
+  text-transform: uppercase;
+}
+.roll-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #7a5800, 0 2px 8px rgba(201,149,26,0.3); }
+
+.robber-alert {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: rgba(192,57,43,0.2);
+  border: 1px solid var(--red2);
+  border-radius: 10px;
+  padding: 0.55rem;
+  font-family: 'Cinzel', serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--red2);
+  animation: pulse-red 0.8s ease-in-out 2;
+  width: 100%;
+  text-align: center;
+}
+.robber-alert.show { display: flex; }
+@keyframes pulse-red {
+  0%,100% { box-shadow: 0 0 0 rgba(192,57,43,0); }
+  50% { box-shadow: 0 0 20px rgba(192,57,43,0.5); }
+}
+
+.mini-stats { display:flex; gap:0.5rem; width:100%; }
+.stat-chip {
+  flex:1; background:rgba(255,255,255,0.05);
+  border:1px solid rgba(201,149,26,0.2);
+  border-radius:10px; padding:0.45rem 0.2rem; text-align:center;
+}
+.stat-chip .val { font-family:'Cinzel',serif; font-size:1rem; color:var(--gold2); display:block; }
+.stat-chip .lbl { font-size:0.55rem; color:rgba(242,232,208,0.38); letter-spacing:0.07em; text-transform:uppercase; }
+
+/* ══ PAGE PLAYERS ══ */
+#page-players { padding:0.8rem; gap:0.6rem; }
+.page-title {
+  font-family:'Cinzel',serif; font-size:0.9rem; color:var(--gold);
+  letter-spacing:0.15em; text-align:center;
+  padding-bottom:0.5rem; border-bottom:1px solid rgba(201,149,26,0.2);
+  flex-shrink:0;
+}
+
+.player-card {
+  border-radius:14px; padding:0.8rem 1rem 0.7rem;
+  border:2px solid rgba(255,255,255,0.07);
+  transition: border-color 0.3s, box-shadow 0.3s;
+  position:relative; overflow:hidden;
+}
+.player-card.active-turn { border-color:var(--gold); box-shadow:0 0 18px rgba(201,149,26,0.3); }
+.player-card::before {
+  content:''; position:absolute; left:0; top:0; bottom:0;
+  width:4px; border-radius:14px 0 0 14px;
+}
+.player-card .pname {
+  font-family:'Cinzel',serif; font-size:0.9rem; font-weight:600; margin-bottom:0.35rem;
+}
+.player-card .prow { display:flex; gap:1.2rem; flex-wrap:wrap; }
+.player-card .pstat { font-size:0.8rem; color:rgba(242,232,208,0.55); }
+.player-card .pstat strong { color:var(--text); }
+.turn-badge {
+  position:absolute; top:8px; right:8px;
+  background:var(--gold); color:#1a0e00;
+  font-family:'Cinzel',serif; font-size:0.52rem;
+  letter-spacing:0.1em; padding:2px 7px; border-radius:5px; font-weight:700;
+}
+.player-rolls { margin-top:0.4rem; display:flex; gap:0.25rem; flex-wrap:wrap; }
+.mini-roll {
+  font-family:'Cinzel',serif; font-size:0.7rem;
+  padding:1px 6px; border-radius:5px;
+  background:rgba(255,255,255,0.07); color:rgba(242,232,208,0.55);
+}
+.mini-roll.sr { background:rgba(192,57,43,0.3); color:var(--red2); }
+
+.reset-btn {
+  font-family:'Cinzel',serif; font-size:0.72rem; letter-spacing:0.12em;
+  background:transparent; color:rgba(242,232,208,0.3);
+  border:1px solid rgba(242,232,208,0.15);
+  padding:0.55rem; border-radius:8px; cursor:pointer;
+  width:100%; text-transform:uppercase; transition:all 0.2s; margin-top:0.3rem;
+}
+.reset-btn:active { color:var(--red2); border-color:var(--red2); }
+
+/* ══ PAGE STATS ══ */
+#page-stats { padding:0.8rem; gap:0.7rem; }
+.freq-bar { display:flex; flex-direction:column; gap:0.45rem; }
+.freq-row { display:grid; grid-template-columns:28px 1fr 34px; align-items:center; gap:0.55rem; }
+.freq-num { font-family:'Cinzel',serif; font-size:0.8rem; color:var(--gold); text-align:right; }
+.freq-track { height:12px; background:rgba(255,255,255,0.07); border-radius:6px; overflow:hidden; }
+.freq-fill { height:100%; border-radius:6px; background:linear-gradient(90deg,var(--gold),var(--gold2)); transition:width 0.4s ease; }
+.freq-fill.sf { background:linear-gradient(90deg,var(--red),var(--red2)); }
+.freq-count { font-size:0.78rem; color:rgba(242,232,208,0.5); text-align:right; }
+
+/* ══ PAGE HISTORY ══ */
+#page-history { padding:0.8rem; gap:0.5rem; }
+.history-list { display:flex; flex-direction:column; gap:0.35rem; }
+.history-item {
+  display:grid; grid-template-columns:38px 1fr 65px 45px;
+  align-items:center; gap:0.4rem;
+  padding:0.45rem 0.7rem; border-radius:8px;
+  background:rgba(255,255,255,0.04); font-size:0.82rem;
+  animation:fadeIn 0.25s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(-3px)} to{opacity:1;transform:none} }
+.history-item:first-child { background:rgba(201,149,26,0.12); }
+.h-roll { font-family:'Cinzel',serif; font-weight:700; font-size:1.05rem; color:var(--gold2); }
+.h-roll.seven { color:var(--red2); }
+.h-dice { color:rgba(242,232,208,0.4); font-size:0.78rem; }
+.h-player { font-size:0.75rem; text-align:right; }
+.h-turn { font-size:0.68rem; color:rgba(242,232,208,0.28); text-align:right; }
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP SCREEN ══ -->
+<div id="setupScreen">
+  <div>
+    <h1>⚔ CATAN ⚔</h1>
+    <p>Colonizatorii din Catan</p>
+  </div>
+  <div class="setup-box">
+    <div>
+      <div class="setup-label">Număr de jucători</div>
+      <div class="num-select">
+        <button class="num-btn" onclick="setNumPlayers(4)">4</button>
+        <button class="num-btn" onclick="setNumPlayers(5)">5</button>
+        <button class="num-btn selected" onclick="setNumPlayers(6)">6</button>
+      </div>
+    </div>
+    <div>
+      <div class="setup-label">Numele jucătorilor</div>
+      <div class="player-setup-list" id="playerSetupList"></div>
+    </div>
+    <button class="start-btn" onclick="startGame()">🎲 ÎNCEPE JOCUL</button>
+  </div>
+</div>
+
+<!-- ══ GAME UI ══ -->
+<div class="tab-bar" id="tabBar" style="display:none">
+  <div class="tab active" onclick="switchTab('dice')"><span class="ti">🎲</span>Zaruri</div>
+  <div class="tab" onclick="switchTab('players')"><span class="ti">👥</span>Jucători</div>
+  <div class="tab" onclick="switchTab('stats')"><span class="ti">📊</span>Stats</div>
+  <div class="tab" onclick="switchTab('history')"><span class="ti">📜</span>Istoric</div>
+</div>
+
+<!-- PAGE: ZARURI -->
+<div class="page" id="page-dice">
+  <div class="turn-strip">
+    <div class="turn-dot" id="turnDot"></div>
+    <span class="turn-name" id="turnName">—</span>
+    <span class="turn-count" id="turnCount"></span>
+  </div>
+
+  <div class="queue-strip" id="queueStrip"></div>
+
+  <div class="table">
+    <div class="dice-row">
+      <div class="die" id="die1">
+        <div class="dot dot-a" id="d1-a"></div><div class="dot dot-b" id="d1-b"></div>
+        <div class="dot dot-c" id="d1-c"></div><div class="dot dot-d" id="d1-d"></div>
+        <div class="dot dot-e" id="d1-e"></div><div class="dot dot-f" id="d1-f"></div>
+        <div class="dot dot-g" id="d1-g"></div>
+      </div>
+      <div class="die" id="die2">
+        <div class="dot dot-a" id="d2-a"></div><div class="dot dot-b" id="d2-b"></div>
+        <div class="dot dot-c" id="d2-c"></div><div class="dot dot-d" id="d2-d"></div>
+        <div class="dot dot-e" id="d2-e"></div><div class="dot dot-f" id="d2-f"></div>
+        <div class="dot dot-g" id="d2-g"></div>
+      </div>
+    </div>
+    <div class="result-badge" id="resultBadge">
+      <span id="resultNum">—</span>
+      <small id="resultLabel">APASĂ BUTONUL</small>
+    </div>
+    <button class="roll-btn" id="rollBtn" onclick="rollDice()">🎲 ARUNCĂ ZARURILE</button>
+  </div>
+
+  <div class="robber-alert" id="robberAlert">🏴‍☠️ &nbsp; HOTUL! Mută tâlharul!</div>
+
+  <div class="mini-stats">
+    <div class="stat-chip"><span class="val" id="statTurns">0</span><span class="lbl">Ture</span></div>
+    <div class="stat-chip"><span class="val" id="statSevens">0</span><span class="lbl">7-uri</span></div>
+    <div class="stat-chip"><span class="val" id="statAvg">—</span><span class="lbl">Medie</span></div>
+    <div class="stat-chip"><span class="val" id="statStreak">—</span><span class="lbl">Fără 7</span></div>
+  </div>
+</div>
+
+<!-- PAGE: JUCĂTORI -->
+<div class="page" id="page-players">
+  <div class="page-title">Jucători</div>
+  <div id="playersContainer"></div>
+  <button class="reset-btn" onclick="goSetup()">↩ Joc nou / Schimbă jucătorii</button>
+</div>
+
+<!-- PAGE: STATISTICI -->
+<div class="page" id="page-stats">
+  <div class="page-title">Frecvența aruncărilor</div>
+  <div class="freq-bar" id="freqBar"></div>
+</div>
+
+<!-- PAGE: ISTORIC -->
+<div class="page" id="page-history">
+  <div class="page-title">Istoric Aruncări</div>
+  <div class="history-list" id="historyList"></div>
+</div>
+
+<script>
+// ══ CONSTANTS ══
+const ALL_PLAYERS = [
+  { defaultName: 'Roșu',       color: '#e74c3c' },
+  { defaultName: 'Albastru',   color: '#3498db' },
+  { defaultName: 'Verde',      color: '#27ae60' },
+  { defaultName: 'Portocaliu', color: '#f39c12' },
+  { defaultName: 'Mov',        color: '#9b59b6' },
+  { defaultName: 'Alb',        color: '#dde3ea' },
+];
+
+const FACES = {
+  1:{e:1}, 2:{a:1,g:1}, 3:{a:1,e:1,g:1},
+  4:{a:1,b:1,f:1,g:1}, 5:{a:1,b:1,e:1,f:1,g:1},
+  6:{a:1,b:1,c:1,d:1,f:1,g:1}
+};
+const DOTS = ['a','b','c','d','e','f','g'];
+
+// ══ SETUP STATE ══
+let numPlayers = 6;
+let setupInputs = [];
+
+function buildSetupList() {
+  const list = document.getElementById('playerSetupList');
+  list.innerHTML = '';
+  setupInputs = [];
+  ALL_PLAYERS.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'player-setup-row' + (i < numPlayers ? ' enabled' : '');
+    row.innerHTML = `
+      <div class="player-color-dot" style="background:${p.color}"></div>
+      <input class="player-name-input" id="pname-${i}" type="text"
+        value="${p.defaultName}" placeholder="${p.defaultName}"
+        ${i >= numPlayers ? 'disabled' : ''}>
+    `;
+    list.appendChild(row);
+    setupInputs.push(document.getElementById(`pname-${i}`));
+  });
+}
+
+function setNumPlayers(n) {
+  numPlayers = n;
+  document.querySelectorAll('.num-btn').forEach((b,i) => {
+    b.classList.toggle('selected', i === n-4);
+  });
+  buildSetupList();
+}
+
+buildSetupList();
+setNumPlayers(6);
+
+// ══ GAME STATE ══
+let state = null;
+
+function startGame() {
+  const players = ALL_PLAYERS.slice(0, numPlayers).map((p, i) => ({
+    name: setupInputs[i].value.trim() || p.defaultName,
+    color: p.color,
+    turns: 0,
+    sevens: 0,
+    rolls: [],
+    sumTotal: 0,
+  }));
+  state = {
+    players,
+    currentPlayer: 0,
+    turns: 0,
+    sumTotal: 0,
+    sevens: 0,
+    streak: 0,
+    freq: Object.fromEntries([2,3,4,5,6,7,8,9,10,11,12].map(n=>[n,0])),
+    history: [],
+  };
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('tabBar').style.display = 'flex';
+  document.querySelectorAll('.page')[0].classList.add('active');
+  showFace('d1', 1); showFace('d2', 1);
+  render();
+}
+
+function goSetup() {
+  if (!confirm('Oprești jocul curent și te întorci la setup?')) return;
+  state = null;
+  document.getElementById('setupScreen').style.display = 'flex';
+  document.getElementById('tabBar').style.display = 'none';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('robberAlert').classList.remove('show');
+  document.getElementById('die1').classList.remove('red-die');
+  document.getElementById('die2').classList.remove('red-die');
+  document.getElementById('resultNum').textContent = '—';
+  document.getElementById('resultLabel').textContent = 'APASĂ BUTONUL';
+  document.getElementById('resultBadge').className = 'result-badge';
+  switchTab('dice');
+}
+
+// ══ TABS ══
+function switchTab(name) {
+  const names = ['dice','players','stats','history'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id===`page-${name}`));
+}
+
+// ══ DICE ══
+function showFace(dieId, val) {
+  const face = FACES[val];
+  DOTS.forEach(d => document.getElementById(`${dieId}-${d}`).classList.toggle('hidden', !face[d]));
+}
+
+let rolling = false;
+function rollDice() {
+  if (rolling || !state) return;
+  rolling = true;
+  document.getElementById('rollBtn').disabled = true;
+
+  const d1 = document.getElementById('die1');
+  const d2 = document.getElementById('die2');
+  d1.classList.remove('rolling','red-die');
+  d2.classList.remove('rolling','red-die');
+  void d1.offsetWidth;
+  d1.classList.add('rolling');
+  d2.classList.add('rolling');
+
+  const v1 = Math.ceil(Math.random()*6);
+  const v2 = Math.ceil(Math.random()*6);
+  const total = v1 + v2;
+  const isSeven = total === 7;
+
+  setTimeout(() => {
+    showFace('d1', v1); showFace('d2', v2);
+    if (isSeven) { d1.classList.add('red-die'); d2.classList.add('red-die'); }
+
+    state.turns++;
+    state.sumTotal += total;
+    state.freq[total]++;
+    if (isSeven) { state.sevens++; state.streak = 0; }
+    else state.streak++;
+
+    const p = state.players[state.currentPlayer];
+    p.turns++;
+    p.sumTotal += total;
+    if (isSeven) p.sevens++;
+    p.rolls.unshift(total);
+    if (p.rolls.length > 8) p.rolls.pop();
+
+    state.history.unshift({ roll:total, v1, v2, player:p.name, color:p.color, turn:state.turns, isSeven });
+    if (state.history.length > 60) state.history.pop();
+
+    state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+
+    document.getElementById('robberAlert').classList.toggle('show', isSeven);
+
+    const badge = document.getElementById('resultBadge');
+    document.getElementById('resultNum').textContent = total;
+    document.getElementById('resultLabel').textContent = isSeven ? '⚠ MUTĂ TÂLHARUL!' : `${v1} + ${v2}`;
+    badge.className = 'result-badge' + (isSeven ? ' seven' : '');
+
+    render();
+    rolling = false;
+    document.getElementById('rollBtn').disabled = false;
+  }, 660);
+}
+
+// ══ RENDER ══
+function render() {
+  if (!state) return;
+  renderTurn();
+  renderQueue();
+  renderMiniStats();
+  renderPlayers();
+  renderFreq();
+  renderHistory();
+}
+
+function renderTurn() {
+  const p = state.players[state.currentPlayer];
+  document.getElementById('turnDot').style.background = p.color;
+  document.getElementById('turnDot').style.boxShadow = `0 0 8px ${p.color}`;
+  document.getElementById('turnName').textContent = `Rândul lui ${p.name}`;
+  document.getElementById('turnCount').textContent = `Tura ${state.turns + 1}`;
+}
+
+function renderQueue() {
+  const strip = document.getElementById('queueStrip');
+  const n = state.players.length;
+  strip.innerHTML = state.players.map((p, i) => {
+    const offset = (i - state.currentPlayer + n) % n;
+    const cls = offset === 0 ? 'current' : offset === 1 ? 'next' : '';
+    return `<div class="queue-dot ${cls}" style="background:${p.color};border-color:${p.color}" title="${p.name}"></div>`;
+  }).join('');
+}
+
+function renderMiniStats() {
+  document.getElementById('statTurns').textContent = state.turns;
+  document.getElementById('statSevens').textContent = state.sevens;
+  document.getElementById('statAvg').textContent = state.turns > 0 ? (state.sumTotal/state.turns).toFixed(1) : '—';
+  document.getElementById('statStreak').textContent = state.turns > 0 ? state.streak : '—';
+}
+
+function renderPlayers() {
+  document.getElementById('playersContainer').innerHTML =
+    state.players.map((p, i) => {
+      const avg = p.turns > 0 ? (p.sumTotal/p.turns).toFixed(1) : '—';
+      const rolls = p.rolls.map(r => `<span class="mini-roll${r===7?' sr':''}">${r}</span>`).join('');
+      const isActive = i === state.currentPlayer;
+      return `
+      <div class="player-card ${isActive?'active-turn':''}" style="
+        background: ${p.color}14;
+        border-color: ${isActive ? p.color : 'rgba(255,255,255,0.07)'};
+        box-shadow: ${isActive ? `0 0 18px ${p.color}44` : 'none'};
+      ">
+        <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${p.color};border-radius:14px 0 0 14px"></div>
+        ${isActive ? '<div class="turn-badge">RÂNDUL TĂU</div>' : ''}
+        <div class="pname" style="color:${p.color}">${p.name}</div>
+        <div class="prow">
+          <div class="pstat">Ture: <strong>${p.turns}</strong></div>
+          <div class="pstat">7-uri: <strong>${p.sevens}</strong></div>
+          <div class="pstat">Medie: <strong>${avg}</strong></div>
+        </div>
+        ${p.rolls.length ? `<div class="player-rolls">${rolls}</div>` : ''}
+      </div>
+      <div style="height:0.45rem"></div>`;
+    }).join('');
+}
+
+function renderFreq() {
+  const max = Math.max(...Object.values(state.freq), 1);
+  document.getElementById('freqBar').innerHTML =
+    [2,3,4,5,6,7,8,9,10,11,12].map(n => {
+      const c = state.freq[n];
+      return `
+      <div class="freq-row">
+        <div class="freq-num">${n}</div>
+        <div class="freq-track">
+          <div class="freq-fill${n===7?' sf':''}" style="width:${(c/max)*100}%"></div>
+        </div>
+        <div class="freq-count">${c}</div>
+      </div>`;
+    }).join('');
+}
+
+function renderHistory() {
+  document.getElementById('historyList').innerHTML =
+    state.history.map(h => `
+    <div class="history-item">
+      <span class="h-roll${h.isSeven?' seven':''}">${h.roll}</span>
+      <span class="h-dice">${h.v1}+${h.v2}</span>
+      <span class="h-player" style="color:${h.color}">${h.player}</span>
+      <span class="h-turn">#${h.turn}</span>
+    </div>`).join('');
+}
+
+// ══ KEYBOARD ══
+document.addEventListener('keydown', e => {
+  if ((e.code==='Space'||e.code==='Enter') && state) { e.preventDefault(); rollDice(); }
+});
+</script>
+</body>
+</html>
